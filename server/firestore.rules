@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function member(shop) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().shop == shop; }
+    function owner(shop) { return member(shop) && me().role == 'owner'; }
+
+    match /users/{u} {
+      allow read: if signedIn() && (request.auth.uid == u || owner(resource.data.shop));
+      allow create: if signedIn() && (
+        (request.auth.uid == u && request.resource.data.role == 'owner' && request.resource.data.shop == u) ||
+        (request.resource.data.role == 'staff' && owner(request.resource.data.shop)));
+      allow update: if signedIn() && resource.data.role == 'staff' && owner(resource.data.shop)
+        && request.resource.data.shop == resource.data.shop && request.resource.data.role == 'staff';
+      allow delete: if signedIn() && resource.data.role == 'staff' && owner(resource.data.shop);
+    }
+
+    match /pages/{code} {
+      allow read: if true;
+      allow create, update: if owner(request.resource.data.shop) && request.resource.data.code == code
+        && get(/databases/$(database)/documents/shops/$(request.resource.data.shop)).data.code == code;
+      allow delete: if owner(resource.data.shop);
+    }
+
+    match /rv/{code} {
+      allow read: if true;
+      allow create, update: if member(request.resource.data.shop) && request.resource.data.code == code
+        && get(/databases/$(database)/documents/shops/$(request.resource.data.shop)).data.code == code;
+      allow delete: if owner(resource.data.shop);
+      match /a/{t} {
+        allow read, delete: if member(get(/databases/$(database)/documents/rv/$(code)).data.shop);
+        allow create, update: if t.size() <= 40 && request.resource.data.keys().hasOnly(['r', 'msg', 'at'])
+          && request.resource.data.r in ['good', 'ok', 'bad']
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 600
+          && request.resource.data.at is number;
+      }
+    }
+
+    match /config/{d} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /shops/{shop} {
+      allow read: if member(shop);
+      allow create: if signedIn() && request.auth.uid == shop && !('features' in request.resource.data) && request.resource.data.plan == 'trial';
+      allow update: if owner(shop) && request.resource.data.plan == resource.data.plan
+        && request.resource.data.trialEnds == resource.data.trialEnds
+        && request.resource.data.get('features', {}) == resource.data.get('features', {});
+
+      match /admin/{d} {
+        allow read: if member(shop);
+        allow write: if owner(shop);
+      }
+      match /{col}/{id} {
+        allow read, write: if col != 'admin' && member(shop);
+      }
+    }
+  }
+}
