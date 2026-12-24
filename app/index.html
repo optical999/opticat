@@ -597,6 +597,7 @@ function settingsSheet(){
    <div class="list">${ACC.length?ACC.map((a,i)=>`<button class="row" data-act="editacc" data-v="${i}"><span><b>${esc(a.name)}</b><span class="s">ID ${esc(a.uid)} · ${esc(bn(a.branch))}</span></span><span class="r s">${PERMS.filter(([k])=>a.perm?.[k]).length} of ${PERMS.length} allowed</span></button>`).join(''):'<p class="empty">No logins yet.</p>'}</div>
    <div class="acts"><button class="prim" data-act="editacc" data-v="-1">+ New login</button></div>`],
   ['dev','This device','Letter for invoices made without internet',devBox()],
+  ...(isSuper()?[['super','Super Admin','All shops: plans, trials, block, loyalty',`<p style="margin:0 0 10px">Only you can see this. Switch on plans after payment, give extra trial days, block or unblock a shop.</p><button type="button" class="prim" data-act="saadmin">Open Super Admin</button>`]]:[]),
   ['help','Help & support','WhatsApp, call or email the OptiCAT team',helpBox()],
   ['co','Business info & branches','Name, phone, email, website and branch addresses','<div id="cobox"></div>'],
   ['sm','Salesmen & commission','Salesman on invoices and monthly commission','<div id="smbox"></div>'],
@@ -615,7 +616,7 @@ function settingsSheet(){
   const PL=[['single','Single','Owner does everything alone',2000,0,1],['starter','Starter','Owner + a few staff',3000,3,1],['business','Business','Busy shop or two branches',4500,6,2],['pro','Pro','Bigger shops and chains',6500,10,3]];
   const curP=PL.find(x=>x[0]===cur);
   SEC.splice(1,0,['plan','Plan & fees',cur==='trial'?'Free trial · '+left+' day'+(left===1?'':'s')+' left':(curP?curP[1]+' plan':cur),'',1]);}
- if(window.__fb){const me=window.__fb.me()||{},left=me.trialEnds?Math.max(0,Math.ceil((me.trialEnds-Date.now())/864e5)):null;SEC.unshift(['acct','Your account','Shop code '+(me.code||'').toUpperCase()+' · '+(me.email||''),`<div class="box"><p style="margin:0 0 6px">Signed in as <b>${esc(me.email||'')}</b> (Main ID)</p><p style="margin:0 0 4px">Shop code: <b style="font-size:22px;letter-spacing:2px">${esc((me.code||'').toUpperCase())}</b> <button type="button" data-act="fbcode" style="min-height:32px;padding:0 10px;margin-inline-start:6px">Copy</button></p><p class="s" style="color:var(--mute);margin:0 0 10px">Staff type this code with their ID and PIN to sign in.</p>${me.plan==='trial'&&left!==null?`<p style="margin:0 0 10px">Free trial: <b>${left} day${left===1?'':'s'} left</b></p>`:''}<button type="button" class="del" style="width:100%" data-act="fbout">Sign out</button></div>`])}
+ if(window.__fb){const me=window.__fb.me()||{},left=me.trialEnds?Math.max(0,Math.ceil((me.trialEnds-Date.now())/864e5)):null;SEC.unshift(['acct','Your account','Shop code '+(me.code||'').toUpperCase()+' · '+(me.email||''),`<div class="box"><p style="margin:0 0 6px">Signed in as <b>${esc(me.email||'')}</b> (Main ID)</p><p style="margin:0 0 4px">Shop code: <b style="font-size:22px;letter-spacing:2px">${esc((me.code||'').toUpperCase())}</b> <button type="button" data-act="fbcode" style="min-height:32px;padding:0 10px;margin-inline-start:6px">Copy</button></p><p class="s" style="color:var(--mute);margin:0 0 10px">Staff type this code with their ID and PIN to sign in.</p><p style="margin:0 0 10px">Plan: <b>${esc(planState(me).label)}</b></p><button type="button" class="del" style="width:100%" data-act="fbout">Sign out</button></div>`])}
  open(`${head('Settings')}
  <div class="setlist">${SEC.map(([k,t,d,body,lnk])=>lnk?`<button type="button" class="sset slink" data-act="planpg"><span><b>${t}</b><span class="s" id="sum-${k}">${esc(d)}</span></span><span class="chev" aria-hidden="true">›</span></button>`:`<details class="sset" data-sec="${k}" ${S.setOpen===k?'open':''}><summary><span><b>${t}</b><span class="s" id="sum-${k}">${esc(d)}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="sbody">${body}</div></details>`).join('')}</div>`,'settings');
  aboutBox();coBox();smBox();taxBox();bkBox();staffBox();xcatBox();payqrBox();tplBox();prnBox();bankBox();loyalBox();spgBox();setSums();payBox();
@@ -631,7 +632,7 @@ function planSheet(){
  open(`${head('Plan &amp; fees')}
  <div class="plwrap">
  <button type="button" class="lnk plback" data-act="setback">‹ Settings</button>
- <div class="plhero"><h2>Choose your OptiCAT plan</h2><p>${cur==='trial'?`Free trial · <b>${left} day${left===1?'':'s'} left</b> · everything is open`:'Current plan: <b>'+esc(curP?curP[1]:cur)+'</b>'}</p>
+ <div class="plhero"><h2>Choose your OptiCAT plan</h2><p>${(()=>{const ps=planState(me);return cur==='trial'&&ps.k==='trial'?`Free trial · <b>${ps.left} day${ps.left===1?'':'s'} left</b> · everything is open`:'Current plan: <b>'+esc(ps.label)+'</b>'})()}</p>
   <p class="s">Using now: ${ACC.length} staff login${ACC.length===1?'':'s'} · ${B.length} branch${B.length===1?'':'es'}</p>
   <div class="pltog"><button type="button" data-act="plm" data-v="m" aria-pressed="${!yr}">Monthly</button><button type="button" data-act="plm" data-v="y" aria-pressed="${yr}">Yearly · 2 months free</button></div></div>
  <div class="plg2">${PL.map(([k,n,d,fee,users,br])=>`<div class="plk${k==='business'?' pop':''}${k===cur?' on':''}">${k==='business'?'<span class="rib">Most popular</span>':''}
@@ -975,6 +976,7 @@ function drawCards(){
  const due=[...O.values()].filter(o=>o.branch===S.br).reduce((a,o)=>a+Math.max(0,bal(o)),0);
  const cnt=s=>[...O.values()].filter(o=>o.branch===S.br&&(o.date||'').startsWith(mo)&&stOf(o)===s).length;
  const card=(t,sub,v,c,go)=>`<button class="card" data-act="report" data-v="${go}"><b>${t}</b><span>${sub}</span><strong class="${c}">${esc(rs(v))}</strong></button>`;
+ {let pb=$('planban');if(!pb){pb=document.createElement('div');pb.id='planban';$('cards').before(pb)}pb.innerHTML=planBanner();blockScreen()}
  $('cards').innerHTML=(P('sales')?[
   card('Sales','Today',D.sales,'gold','day'),card('Payment received','Today',D.recv,'grn','day'),
   card('Sales','This month',M.sales,'gold','month'),card('Payment received','This month',M.recv,'grn','month'),
@@ -2073,6 +2075,72 @@ function wnCheck(){const seen=bkLS('oa-seen-ver');if(seen===null){bkLS('oa-seen-
  if(seen!==APP_VER&&!S.sheet){const n=$('note');if(n){n.innerHTML=`<div class="wnbar"><span>Updated to version ${esc(APP_VER)}</span><button type="button" data-act="wnew">See what\u2019s new</button></div>`;}}}
 setTimeout(wnCheck,2500);
 
+/* ---------- plans: dates, reminders, and the Super Admin panel ---------- */
+const SUPERS=['opticalaxis707@gmail.com'];
+const isSuper=()=>!window.__fb||SUPERS.includes(String(window.__fb.me()?.email||'').toLowerCase());
+const PLN={single:'Single',starter:'Starter',business:'Business',pro:'Pro',trial:'Trial'},PFEE={single:2000,starter:3000,business:4500,pro:6500};
+const GRACE=3;
+const fmtD=t=>t?new Date(+t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+function planState(s){s=s||{};const now=Date.now(),D=864e5,f=s.features||s.feat||{};
+ if(s.blocked)return{k:'blocked',label:'Blocked'};
+ if(f.free)return{k:'free',label:(PLN[s.plan]||'Free')+' · no end date'};
+ const trial=!s.plan||s.plan==='trial',end=+(trial?s.trialEnds:s.paidUntil)||0,name=trial?'Trial':(PLN[s.plan]||s.plan);
+ if(!end)return trial?{k:'trial',left:14,label:'Trial'}:{k:'paid',label:name+' · no end date'};
+ const left=Math.ceil((end-now)/D);
+ if(left>0)return{k:trial?'trial':'paid',left,end,label:name+(trial?' · '+left+' day'+(left===1?'':'s')+' left':' · paid until '+fmtD(end))};
+ const g=GRACE+left;return{k:g>0?'grace':'ended',end,grace:g,label:name+' · ended '+fmtD(end)}}
+const myPlan=()=>window.__fb?planState(window.__fb.me()):{k:'free'};
+const planLock=()=>['ended','blocked'].includes(myPlan().k)&&!isSuper();
+function planBanner(){if(!window.__fb)return'';const p=myPlan(),own=ROLE?.admin;
+ const box=(bg,bd,t,btn)=>`<div style="background:${bg};border:1.5px solid ${bd};border-radius:16px;padding:12px 14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">${t}</span>${btn}</div>`;
+ const pay=own?`<button type="button" class="prim" data-act="planpg">Pay now</button>`:'',wa=`<a class="btn" style="text-decoration:none" href="${esc(supWA('OptiCAT plan ('+supTag()+'):\n'))}" target="_blank" rel="noopener">WhatsApp</a>`;
+ if(p.k==='trial'&&p.left<=3)return box('#fff8e6','#f2c14e',`<b>Free trial: ${p.left} day${p.left===1?'':'s'} left.</b> Choose a plan to keep using OptiCAT.`,pay+wa);
+ if(p.k==='paid'&&p.left<=5)return box('#fff8e6','#f2c14e',`<b>Your plan ends on ${fmtD(p.end)}</b> (${p.left} day${p.left===1?'':'s'} left). Pay to continue without a break.`,pay+wa);
+ if(p.k==='grace')return box('#fdecea','#e57373',`<b>Your plan has ended.</b> Please pay within ${p.grace} day${p.grace===1?'':'s'}, or new invoices will stop.`,pay+wa);
+ if(p.k==='ended')return box('#fdecea','#c62828',`<b>Your plan has ended.</b> You can still see everything, but new invoices and eye tests are stopped until payment.`,pay+wa);
+ return''}
+function lockSheet(){open(`${head('Plan ended')}<p style="font-size:17px">New invoices and eye tests are stopped because the plan has ended. Your records are safe and you can still see them.</p>
+ <p>Pay for a plan and send the screenshot. The team will switch it on.</p><div class="msg3">${ROLE?.admin?`<button type="button" class="prim" data-act="planpg">See plans & pay</button>`:''}<a class="btn" style="text-decoration:none" href="${esc(supWA('OptiCAT plan ('+supTag()+'):\n'))}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" style="text-decoration:none" href="tel:${SUP.wa}">Call</a></div>`,'lock')}
+function blockScreen(){if(!window.__fb||myPlan().k!=='blocked'||isSuper())return;if($('blockscr'))return;const d=document.createElement('div');d.id='blockscr';d.style.cssText='position:fixed;inset:0;z-index:90;background:#f3f7f5;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui';
+ d.innerHTML=`<div style="max-width:420px"><h2 style="margin:0 0 10px">This account is paused</h2><p style="font-size:17px">Please contact the OptiCAT team.</p><p><a href="${esc(supWA('OptiCAT ('+supTag()+'): my account is paused'))}" target="_blank" rel="noopener" style="display:block;background:#128c46;color:#fff;padding:14px;border-radius:14px;text-decoration:none;font-weight:700;margin:8px 0">WhatsApp ${SUP.show}</a><a href="tel:${SUP.wa}" style="display:block;padding:12px;border-radius:14px;border:1.5px solid #cfe0d8;text-decoration:none;color:#17302a;margin:8px 0">Call</a><a href="mailto:${SUP.email}" style="color:#0f6b4f">${SUP.email}</a></p><button type="button" data-act="signout" onclick="window.__fb.signOut()" style="margin-top:10px;background:none;border:0;color:#4a6159;text-decoration:underline;cursor:pointer">Sign out</button></div>`;document.body.appendChild(d)}
+/* Super Admin */
+let SA={list:null,q:'',f:'all',open:''};
+const SADEMO=()=>{const d=864e5,n=Date.now();return[{id:'demo1',name:'Optical Axis',city:'Rawalpindi',ownerName:'Nauman',mobile:'03010102999',email:'opticalaxis707@gmail.com',code:'ebrp5m',created:n-30*d,plan:'pro',features:{loyalty:true,free:true}},{id:'demo2',name:'Vision Point',city:'Lahore',ownerName:'Ali',mobile:'03001234567',email:'ali@example.com',code:'vpt3kx',created:n-12*d,plan:'trial',trialEnds:n+2*d},{id:'demo3',name:'Clear Eyes',city:'Karachi',ownerName:'Sara',mobile:'03331234567',email:'sara@example.com',code:'cle8qa',created:n-40*d,plan:'starter',paidUntil:n+4*d},{id:'demo4',name:'Eye Care Optics',city:'Islamabad',ownerName:'Usman',mobile:'03451234567',email:'usman@example.com',code:'ecx2pp',created:n-60*d,plan:'trial',trialEnds:n-10*d}]};
+async function saLoad(){try{SA.list=window.__fb?.adm?await window.__fb.adm.list():SADEMO()}catch(e){SA.list=[];toast('Could not load shops: '+(e.message||e))}}
+async function saSet(id,patch){if(window.__fb?.adm){try{await window.__fb.adm.set(id,patch)}catch(e){return toast('Not saved: '+(e.message||e))}}
+ SA.list=SA.list.map(s=>s.id===id?{...s,...patch,features:{...(s.features||{}),...(patch.features||{})}}:s);toast('Saved');saSheet()}
+function saSheet(){if(!SA.list){open(`${head('Super Admin')}<p class="empty">Loading shops…</p>`,'super');saLoad().then(saSheet);return}
+ const L=SA.list.map(s=>({s,p:planState(s)})),soon=x=>(x.p.k==='trial'&&x.p.left<=3)||(x.p.k==='paid'&&x.p.left<=7)||x.p.k==='grace';
+ const cnt={all:L.length,trial:L.filter(x=>x.p.k==='trial').length,paid:L.filter(x=>['paid','free'].includes(x.p.k)).length,soon:L.filter(soon).length,ended:L.filter(x=>['ended','grace'].includes(x.p.k)).length,blocked:L.filter(x=>x.p.k==='blocked').length};
+ const q=SA.q.toLowerCase(),show=L.filter(x=>(SA.f==='all'||(SA.f==='soon'?soon(x):SA.f==='paid'?['paid','free'].includes(x.p.k):SA.f==='ended'?['ended','grace'].includes(x.p.k):x.p.k===SA.f))&&(!q||[x.s.name,x.s.city,x.s.ownerName,x.s.mobile,x.s.email,x.s.code].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.s.created||0)-(a.s.created||0));
+ const col={trial:'#a5650a',paid:'var(--g)',free:'var(--g)',grace:'#c62828',ended:'#c62828',blocked:'#555'};
+ const chip=(k,l)=>`<button type="button" data-act="safil" data-v="${k}" style="min-height:34px;padding:0 12px;border-radius:17px;${SA.f===k?'background:var(--g);color:#fff;border-color:var(--g)':''}">${l} ${cnt[k]}</button>`;
+ open(`${head('Super Admin')}
+ ${window.__fb?'':'<p class="s" style="background:#fff8e6;padding:8px 10px;border-radius:10px">Preview with sample shops. On app.opticalaxis.pk this shows the real shops.</p>'}
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">${chip('all','All')}${chip('trial','Trial')}${chip('paid','Paid')}${chip('soon','Ending soon')}${chip('ended','Ended')}${chip('blocked','Blocked')}</div>
+ <input id="sa-q" placeholder="Search name, city, mobile, email or code" value="${esc(SA.q)}" style="margin-bottom:10px">
+ <div class="list">${show.map(({s,p})=>{const f=s.features||{},wa=String(s.mobile||'').replace(/\D/g,'').replace(/^0/,'92');return `<div class="row" style="cursor:default;display:block">
+  <div><span><b style="font-size:17px">${esc(s.name||'(no name)')}</b>${s.city?' · '+esc(s.city):''}<b style="display:block;color:${col[p.k]||'inherit'};margin:2px 0">${esc(p.label)}</b><span class="s" style="display:block">${esc(s.ownerName||'')} · ${esc(s.mobile||'')} · ${esc(s.email||'')}</span><span class="s" style="display:block;color:var(--mute)">Code ${esc(String(s.code||'').toUpperCase())} · joined ${esc(fmtD(s.created))}${s.lastPay?' · last paid Rs '+Number(s.lastPay.amt||0).toLocaleString('en-PK')+' on '+esc(fmtD(s.lastPay.at)):''}</span></span>
+</div>
+  ${SA.open===s.id?`<div style="background:var(--soft,#f3f7f5);border-radius:12px;padding:10px;margin-top:8px"><div class="grid2"><div class="f" style="margin:0"><label for="sa-pl">Plan</label><select id="sa-pl">${Object.keys(PFEE).map(k=>`<option value="${k}" ${s.plan===k?'selected':''}>${PLN[k]} · Rs ${PFEE[k].toLocaleString('en-PK')}/month</option>`).join('')}</select></div><div class="f" style="margin:0"><label for="sa-mo">How long</label><select id="sa-mo"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">1 year (pay 10 months)</option></select></div></div>
+   <p class="s" id="sa-amt" style="margin:8px 0"></p><div class="msg3"><button type="button" class="prim" data-act="saok" data-id="${esc(s.id)}">Switch on</button><button type="button" data-act="saopen" data-id="">Cancel</button></div><p class="s" style="color:var(--mute);margin:6px 0 0">If the plan is still running, the new months are added after its end date.</p></div>`:''}
+  <div class="msg3" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="prim" data-act="saopen" data-id="${esc(s.id)}">Activate plan</button><button type="button" data-act="satrial" data-id="${esc(s.id)}">+7 days trial</button>${wa?`<a class="btn" style="text-decoration:none" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px"><button type="button" class="lnk" data-act="sablock" data-id="${esc(s.id)}" style="color:#c62828">${s.blocked?'Unblock':'Block'}</button><button type="button" class="lnk" data-act="saloy" data-id="${esc(s.id)}">Loyalty: ${f.loyalty?'on':'off'}</button><button type="button" class="lnk" data-act="safree" data-id="${esc(s.id)}">Free, no end date: ${f.free?'yes':'no'}</button></div></div>`}).join('')||'<p class="empty">No shops here.</p>'}</div>
+ <button type="button" data-act="sareload" style="margin-top:10px">Refresh</button>`,'super');saAmt()}
+function saAmt(){const e=$('sa-amt');if(!e)return;const k=$('sa-pl').value,m=+$('sa-mo').value,amt=PFEE[k]*(m===12?10:m),s=SA.list.find(x=>x.id===SA.open),base=s&&s.plan===k&&+s.paidUntil>Date.now()?+s.paidUntil:Date.now(),end=new Date(base);end.setMonth(end.getMonth()+m);
+ e.innerHTML=`Amount: <b>Rs ${amt.toLocaleString('en-PK')}</b> · paid until <b>${fmtD(end.getTime())}</b>`;e.dataset.amt=amt;e.dataset.end=end.getTime()}
+document.addEventListener('change',e=>{if(e.target.id==='sa-pl'||e.target.id==='sa-mo')saAmt()});
+document.addEventListener('input',e=>{if(e.target.id==='sa-q'){SA.q=e.target.value;clearTimeout(window.__saT);window.__saT=setTimeout(()=>{saSheet();const i=$('sa-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act^="sa"]');if(!t||!isSuper())return;const a=t.dataset.act,id=t.dataset.id,s=SA.list?.find(x=>x.id===id);
+ if(a==='saadmin'){SA.list=null;saSheet()}
+ else if(a==='safil'){SA.f=t.dataset.v;saSheet()}
+ else if(a==='sareload'){SA.list=null;saSheet()}
+ else if(a==='saopen'){SA.open=id||'';saSheet()}
+ else if(a==='saok'&&s){const k=$('sa-pl').value,m=+$('sa-mo').value,el=$('sa-amt');SA.open='';saSet(id,{plan:k,paidUntil:+el.dataset.end,blocked:false,lastPay:{plan:k,months:m,amt:+el.dataset.amt,at:Date.now()}})}
+ else if(a==='satrial'&&s)saSet(id,{plan:'trial',trialEnds:Math.max(Date.now(),+s.trialEnds||0)+7*864e5})
+ else if(a==='sablock'&&s)arm(t,()=>saSet(id,{blocked:!s.blocked}))
+ else if(a==='saloy'&&s)saSet(id,{features:{loyalty:!(s.features||{}).loyalty}})
+ else if(a==='safree'&&s)saSet(id,{features:{free:!(s.features||{}).free}})});
 /* ---------- working without internet: invoice numbers, loyalty and WhatsApp wait ---------- */
 const NET=()=>navigator.onLine!==false;
 const devL=()=>{try{let v=localStorage.getItem('oa-dev');if(!/^[A-Z]$/.test(v||'')){v='ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)];localStorage.setItem('oa-dev',v)}return v}catch(e){return'A'}};
@@ -2884,6 +2952,7 @@ document.addEventListener('submit',async e=>{
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
  if(f.dataset.busy)return;f.dataset.busy='1';try{await formSave(f)}finally{delete f.dataset.busy}});
 async function formSave(f){{
+ if(['inv','test'].includes(f.dataset.form)&&!S.sheet?.id&&planLock())return lockSheet();
  const d=Object.fromEntries(new FormData(f)),kind=f.dataset.form,id=f.dataset.id,now=Date.now();
  for(const k in d)d[k]=String(d[k]).trim();
  if(kind==='cust'){

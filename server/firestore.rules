@@ -5,6 +5,7 @@ service cloud.firestore {
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function member(shop) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().shop == shop; }
     function owner(shop) { return member(shop) && me().role == 'owner'; }
+    function isSuper() { return signedIn() && request.auth.token.email == 'opticalaxis707@gmail.com'; }
 
     match /users/{u} {
       allow read: if signedIn() && (request.auth.uid == u || owner(resource.data.shop));
@@ -43,11 +44,17 @@ service cloud.firestore {
     }
 
     match /shops/{shop} {
-      allow read: if member(shop);
-      allow create: if signedIn() && request.auth.uid == shop && !('features' in request.resource.data) && request.resource.data.plan == 'trial';
+      allow read: if member(shop) || isSuper();
+      allow create: if signedIn() && request.auth.uid == shop && !('features' in request.resource.data) && request.resource.data.plan == 'trial'
+        && !('paidUntil' in request.resource.data) && !('blocked' in request.resource.data)
+        && request.resource.data.trialEnds <= request.time.toMillis() + 15 * 86400000;
       allow update: if owner(shop) && request.resource.data.plan == resource.data.plan
         && request.resource.data.trialEnds == resource.data.trialEnds
-        && request.resource.data.get('features', {}) == resource.data.get('features', {});
+        && request.resource.data.get('features', {}) == resource.data.get('features', {})
+        && request.resource.data.get('paidUntil', 0) == resource.data.get('paidUntil', 0)
+        && request.resource.data.get('blocked', false) == resource.data.get('blocked', false)
+        && request.resource.data.get('lastPay', {}) == resource.data.get('lastPay', {})
+        || isSuper();
 
       match /admin/{d} {
         allow read: if member(shop);
