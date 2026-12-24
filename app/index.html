@@ -2081,7 +2081,7 @@ const isSuper=()=>!window.__fb||SUPERS.includes(String(window.__fb.me()?.email||
 const PLN={single:'Single',starter:'Starter',business:'Business',pro:'Pro',trial:'Trial'},PFEE={single:2000,starter:3000,business:4500,pro:6500};
 const GRACE=3;
 const fmtD=t=>t?new Date(+t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-function planState(s){s=s||{};const now=Date.now(),D=864e5,f=s.features||s.feat||{};
+function planState(s){s=s||{};const now=window.__fb?.now?.()||Date.now(),D=864e5,f=s.features||s.feat||{};
  if(s.blocked)return{k:'blocked',label:'Blocked'};
  if(f.free)return{k:'free',label:(PLN[s.plan]||'Free')+' · no end date'};
  const trial=!s.plan||s.plan==='trial',end=+(trial?s.trialEnds:s.paidUntil)||0,name=trial?'Trial':(PLN[s.plan]||s.plan);

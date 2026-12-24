@@ -24,6 +24,11 @@
  try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
  let ME=null,readyRes,loginFrame=null,pendingOk=null;
  const ready=new Promise(r=>readyRes=r);
+ /* server clock: plan dates follow the server's date, not the tablet's */
+ const CLK=(()=>{try{return JSON.parse(localStorage.getItem('oc-clk')||'{}')}catch(e){return{}}})();
+ const nowS=()=>Math.max(Date.now()+(+CLK.off||0),+CLK.seen||0);
+ async function syncClock(shop){try{const r=fs.doc('shops/'+shop+'/counters/clock');const t0=Date.now();await r.set({t:firebase.firestore.FieldValue.serverTimestamp()});const d=await r.get({source:'server'});const st=d.data()?.t?.toMillis?.();if(st){CLK.off=st-Math.round((t0+Date.now())/2);CLK.seen=Math.max(+CLK.seen||0,st);localStorage.setItem('oc-clk',JSON.stringify(CLK))}}catch(e){}}
+ setInterval(()=>{const n=nowS();if(n>(+CLK.seen||0)){CLK.seen=n;try{localStorage.setItem('oc-clk',JSON.stringify(CLK))}catch(e){}}},60000);
  ready.then(()=>{if(window.__ocSplashDone)window.__ocSplashDone();else document.getElementById('ocsplash')?.remove()});
  const clean=o=>JSON.parse(JSON.stringify(o??null));
  const P=p=>'shops/'+ME.shop+'/'+p;
@@ -106,7 +111,7 @@
   saveBlob(filename,blob);return{status:'saved'}}};
 
  window.claude={use:async n=>{await ready;if(n==='db')return db;if(n==='user')return{isOwner:async()=>ME.role==='owner'};if(n==='downloads')return downloads;if(n==='assets')return assets;return null}};
- window.__fb={me:()=>ME,
+ window.__fb={me:()=>ME,now:nowS,
   adm:{list:async()=>{const q=await fs.collection('shops').get();return q.docs.map(d=>({id:d.id,...d.data()}))},set:async(id,patch)=>{await fs.doc('shops/'+id).set(patch,{merge:true})}},
   nextNo:async(br,m)=>{const r=fs.doc(P('counters/'+String(br).toLowerCase().replace(/[^a-z0-9]/g,'')));return fs.runTransaction(async t=>{const d=await t.get(r);const n=Math.max(+((d.exists&&d.data().n)||0),+m||0)+1;t.set(r,{n,at:Date.now()});return n})},
   rvPut:async d=>{if(!ME?.code)return;await fs.doc('rv/'+ME.code).set({...clean(d),shop:ME.shop,code:ME.code,updated:Date.now()})},
@@ -116,7 +121,7 @@
 
  /* ---- sign in screen ---- */
  async function loadMe(u){const d=await fs.doc('users/'+u.uid).get();if(!d.exists)return null;const m={uid:u.uid,email:u.email,...d.data()};
-  try{const s=(await fs.doc('shops/'+m.shop).get()).data()||{};m.code=s.code||'';m.shopName=s.name||'';m.trialEnds=s.trialEnds||0;m.plan=s.plan||'';m.feat=s.features||{};m.shopEmail=s.email||'';m.paidUntil=s.paidUntil||0;m.blocked=!!s.blocked;m.features=m.feat}catch(e){}return m}
+  try{const s=(await fs.doc('shops/'+m.shop).get()).data()||{};m.code=s.code||'';m.shopName=s.name||'';m.trialEnds=s.trialEnds||0;m.plan=s.plan||'';m.feat=s.features||{};m.shopEmail=s.email||'';m.paidUntil=s.paidUntil||0;m.blocked=!!s.blocked;m.features=m.feat;syncClock(m.shop)}catch(e){}return m}
  function post(m){try{loginFrame?.contentWindow?.postMessage(m,'*')}catch(e){}}
  function showLogin(){document.getElementById('ocsplash')?.remove();
   if(loginFrame)return;const f=document.createElement('iframe');f.id='fbauth';f.title='Sign in';f.setAttribute('allow','');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#012a24';
