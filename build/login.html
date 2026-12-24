@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OptiCAT login sample</title>
+<style>
+:root{--g:#00463c;--g2:#012a24;--lime:#e6f5c8;--or:#ff9a3c;--ink:#eaf6f1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--g2);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#bg{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 10%,#0b6a5b 0%,#00463c 40%,#01241f 100%)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.wrap{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 18px calc(28px + env(safe-area-inset-bottom))}
+@media(min-width:820px){.wrap{justify-content:center;align-items:flex-end;padding-right:8vw}}
+.card{position:relative;width:100%;max-width:380px;padding:22px 20px 20px;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 45%,rgba(255,255,255,.09) 100%);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px) saturate(170%) brightness(1.08);-webkit-backdrop-filter:blur(6px) saturate(170%) brightness(1.08);box-shadow:0 24px 60px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 30px rgba(255,255,255,.05);text-shadow:0 1px 2px rgba(0,0,0,.25);animation:up .8s cubic-bezier(.2,.8,.2,1) both .2s}
+.card::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 15% 0%,rgba(255,255,255,.22),transparent 55%),radial-gradient(80% 50% at 100% 100%,rgba(230,245,200,.10),transparent 60%);mix-blend-mode:screen}
+.card>*{position:relative}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;justify-content:center;margin:2px 0 14px}.brand svg{height:44px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.brand h1{margin:0;font-size:26px;letter-spacing:.2px;color:#fff}
+.tag{margin:0 0 16px;color:var(--lime);opacity:.85;font-size:14px}
+label{display:block;font-size:13px;color:#fff;font-weight:600;margin:12px 0 6px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+input{width:100%;height:48px;border-radius:14px;border:1.5px solid rgba(255,255,255,.4);background:rgba(1,36,31,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:#fff;font-size:17px;padding:0 14px;outline:none;transition:border-color .15s,background .15s}
+input:focus{border-color:var(--lime);background:rgba(255,255,255,.14)}
+input::placeholder{color:rgba(234,246,241,.62)}
+.pin{position:relative}.pin button{position:absolute;right:6px;top:6px;height:36px;padding:0 12px;border:1px solid rgba(230,245,200,.45);border-radius:9px;background:rgba(230,245,200,.14);color:var(--lime);font-size:13px;font-weight:700;cursor:pointer}
+.go{margin-top:18px;width:100%;height:50px;border:0;border-radius:14px;background:var(--lime);color:var(--g);font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 6px 0 #9fbf6b;transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #9fbf6b}
+.msg{min-height:20px;margin:10px 0 0;font-size:13px;color:#ffd2ca;text-align:center}
+.foot{margin-top:14px;text-align:center;font-size:12px;color:rgba(234,246,241,.55)}
+.hint{position:fixed;top:14px;left:0;right:0;text-align:center;font-size:12px;color:rgba(230,245,200,.55);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.card{animation:none}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 6px;border-radius:14px;background:rgba(1,36,31,.35);border:1px solid rgba(255,255,255,.3)}
+.tabs button{height:38px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#fff;font-size:14px;font-weight:700;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tabs button[aria-selected=true]{background:var(--lime);color:var(--g);text-shadow:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.pane[hidden]{display:none}[hidden]{display:none!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}.seg button{height:36px;border-radius:10px;border:1.5px solid rgba(255,255,255,.45);background:rgba(1,36,31,.3);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.35)}.seg button[aria-pressed=true]{background:rgba(230,245,200,.9);color:#00463c;border-color:var(--lime);text-shadow:none}
+.go[disabled]{opacity:.6}
+.link{display:block;margin:12px auto 0;border:0;background:none;color:var(--lime);text-shadow:0 1px 3px rgba(0,0,0,.5);font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:12px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.4);margin:10px 0 0;line-height:1.4}
+.card.out{transition:opacity .35s,transform .45s cubic-bezier(.5,0,.75,0);opacity:0;transform:translateY(30px) scale(.96);pointer-events:none}
+.hint.out{opacity:0;transition:opacity .3s}
+#reveal{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,#f6fbf3 0%,#e6f5c8 60%,#cfe8b0 100%);clip-path:circle(0% at 50% 40%);pointer-events:none;z-index:5}
+#reveal.on{transition:clip-path .9s cubic-bezier(.7,0,.2,1);clip-path:circle(150% at 50% 40%)}
+#welcome{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--g);text-align:center;opacity:0;pointer-events:none;padding:24px}
+#welcome.on{opacity:1;transition:opacity .5s .1s}
+#welcome h2{margin:0;font-size:30px}
+#welcome p{margin:0;font-size:15px;opacity:.75}
+#welcome .bar{width:180px;height:6px;border-radius:9px;background:rgba(0,70,60,.15);overflow:hidden;margin-top:10px}
+#welcome .bar i{display:block;height:100%;width:0;background:var(--g);border-radius:9px}
+#welcome.on .bar i{transition:width 1.6s ease .3s;width:100%}
+#welcome .tiles{display:grid;grid-template-columns:repeat(3,72px);gap:10px;margin-top:22px}
+#welcome .tiles span{height:72px;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(0,70,60,.12);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--g);opacity:0;transform:translateY(14px) scale(.9)}
+#welcome.on .tiles span{transition:opacity .4s,transform .5s cubic-bezier(.2,1.4,.4,1);opacity:1;transform:none}
+#again{margin-top:20px;height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(0,70,60,.3);background:transparent;color:var(--g);font-weight:600;pointer-events:none;cursor:pointer;opacity:0}
+#welcome.done #again{opacity:1;pointer-events:auto;transition:opacity .4s}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="reveal"></div>
+<div id="welcome" aria-live="polite"><svg viewBox="212.6 56 100 100" width="72" height="72" aria-hidden="true"><path d="M271.8 89.6 A27 27 0 1 0 276.6 138.0" fill="none" stroke="#ff9a3c" stroke-width="22" stroke-linecap="round"/><path d="M274.6 88.0 C284.6 81 295.6 83 296.6 71 Q297.6 59 287.6 60" fill="none" stroke="#ff9a3c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="284.6" cy="137" r="15" fill="#ff9a3c"/><path d="M273.6 129 L276.6 110 L285.6 124 Z M287.6 124 L297.6 111 L298.6 131 Z" fill="#ff9a3c" stroke="#ff9a3c" stroke-width="3" stroke-linejoin="round"/><path d="M276.6 137 Q279.6 140 282.6 137" fill="none" stroke="#1b2a4a" stroke-width="2.4" stroke-linecap="round"/><path d="M287.6 137 Q290.6 140 293.6 137" fill="none" stroke="#1b2a4a" stroke-width="2.4" stroke-linecap="round"/></svg><h2 id="w-h">Welcome</h2><p id="w-p">Opening your shop…</p><div class="bar"><i></i></div><div class="tiles"><span style="transition-delay:.5s">Invoice</span><span style="transition-delay:.6s">Orders</span><span style="transition-delay:.7s">Stock</span><span style="transition-delay:.8s">Eye test</span><span style="transition-delay:.9s">Reports</span><span style="transition-delay:1s">Payments</span></div></div>
+<main class="wrap">
+ <form class="card" id="f" autocomplete="on">
+  <div class="brand"><svg viewBox="0 40 472 135" height="44" role="img" aria-label="OptiCAT"><path d="M59.800000000000004 151.0Q52.300000000000004 151.0 45.8 148.2Q39.3 145.4 34.4 140.45Q29.5 135.5 26.75 128.95Q24.0 122.4 24.0 114.9Q24.0 107.4 26.75 100.9Q29.5 94.4 34.35 89.45Q39.2 84.5 45.650000000000006 81.75Q52.1 79.0 59.6 79.0Q67.1 79.0 73.55 81.75Q80.0 84.5 84.9 89.45Q89.8 94.4 92.55 100.95Q95.3 107.5 95.3 115.0Q95.3 122.5 92.55 129.05Q89.8 135.6 84.94999999999999 140.5Q80.1 145.4 73.65 148.2Q67.2 151.0 59.800000000000004 151.0ZM59.6 140.0Q66.7 140.0 72.05000000000001 136.8Q77.4 133.6 80.45 127.94999999999999Q83.5 122.3 83.5 114.9Q83.5 109.4 81.75 104.85Q80.0 100.3 76.8 96.94999999999999Q73.6 93.6 69.25 91.8Q64.9 90.0 59.6 90.0Q52.6 90.0 47.25 93.15Q41.900000000000006 96.3 38.85 101.9Q35.8 107.5 35.8 114.9Q35.8 120.4 37.55 125.05Q39.3 129.7 42.45 133.0Q45.6 136.3 50.0 138.15Q54.4 140.0 59.6 140.0Z" fill="#ffffff"/><path d="M131.20000000000002 151.0Q125.7 151.0 121.4 148.65Q117.10000000000001 146.3 114.65 142.2Q112.2 138.1 112.2 132.9V119.1Q112.2 113.9 114.7 109.8Q117.2 105.69999999999999 121.5 103.35Q125.80000000000001 101.0 131.20000000000002 101.0Q137.70000000000002 101.0 142.95000000000002 104.35Q148.20000000000002 107.69999999999999 151.25 113.35Q154.3 119.0 154.3 126.1Q154.3 133.1 151.25 138.75Q148.20000000000002 144.4 142.95000000000002 147.7Q137.70000000000002 151.0 131.20000000000002 151.0ZM105.5 170.0V102.0H116.5V114.9L114.60000000000001 126.6L116.5 138.2V170.0ZM129.4 140.6Q133.4 140.6 136.45 138.75Q139.5 136.9 141.25 133.60000000000002Q143.0 130.3 143.0 126.0Q143.0 121.7 141.25 118.4Q139.5 115.1 136.45 113.25Q133.4 111.4 129.4 111.4Q125.4 111.4 122.30000000000001 113.25Q119.2 115.1 117.5 118.4Q115.80000000000001 121.7 115.80000000000001 126.0Q115.80000000000001 130.3 117.5 133.60000000000002Q119.2 136.9 122.30000000000001 138.75Q125.4 140.6 129.4 140.6Z" fill="#ffffff"/><path d="M170.8 150.0V82.0H181.8V150.0ZM159.3 112.0V102.0H193.3V112.0Z" fill="#ffffff"/><path d="M201.39999999999998 150.0V102.0H212.39999999999998V150.0ZM206.89999999999998 93.19999999999999Q204.1 93.19999999999999 202.25 91.3Q200.39999999999998 89.4 200.39999999999998 86.6Q200.39999999999998 83.8 202.25 81.9Q204.1 80.0 206.89999999999998 80.0Q209.79999999999998 80.0 211.59999999999997 81.9Q213.39999999999998 83.8 213.39999999999998 86.6Q213.39999999999998 89.4 211.59999999999997 91.3Q209.79999999999998 93.19999999999999 206.89999999999998 93.19999999999999Z" fill="#ffffff"/><path d="M271.8 89.6 A27 27 0 1 0 276.6 138.0" fill="none" stroke="#ff9a3c" stroke-width="22" stroke-linecap="round"/><path d="M274.6 88.0 C284.6 81 295.6 83 296.6 71 Q297.6 59 287.6 60" fill="none" stroke="#ff9a3c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="284.6" cy="137" r="15" fill="#ff9a3c"/><path d="M273.6 129 L276.6 110 L285.6 124 Z M287.6 124 L297.6 111 L298.6 131 Z" fill="#ff9a3c" stroke="#ff9a3c" stroke-width="3" stroke-linejoin="round"/><path d="M276.6 137 Q279.6 140 282.6 137" fill="none" stroke="#1b2a4a" stroke-width="2.4" stroke-linecap="round"/><path d="M287.6 137 Q290.6 140 293.6 137" fill="none" stroke="#1b2a4a" stroke-width="2.4" stroke-linecap="round"/><path d="M313.70000000000005 150.0 341.20000000000005 79.1H358.5L385.70000000000005 150.0H367.0L346.5 90.4H353.0L332.0 150.0ZM330.40000000000003 137.6V123.4H369.5V137.6Z" fill="#ffffff"/><path d="M410.3 150.0V79.6H428.20000000000005V150.0ZM388.6 94.5V79.1H449.90000000000003V94.5Z" fill="#ffffff"/></svg></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="in">Sign in</button><button type="button" role="tab" aria-selected="false" data-tab="up">New shop</button></div>
+  <div class="pane" data-pane="in">
+   <div class="seg" role="radiogroup" aria-label="Who is signing in"><button type="button" data-who="own" aria-pressed="true">Owner (Main ID)</button><button type="button" data-who="stf" aria-pressed="false">Staff</button></div>
+   <div id="w-own">
+    <label for="o-em">Email</label><input id="o-em" type="email" autocomplete="username" autocapitalize="none" placeholder="you@example.com">
+    <label for="o-pw">Password</label><div class="pin"><input id="o-pw" type="password" autocomplete="current-password" placeholder="••••••"><button type="button" class="eye" data-for="o-pw" aria-label="Show password">Show</button></div>
+   </div>
+   <div id="w-stf" hidden>
+    <label for="s-code">Shop code</label><input id="s-code" autocapitalize="none" autocomplete="organization" placeholder="6 letters, from your owner">
+    <div class="two"><div><label for="s-id">Staff ID</label><input id="s-id" autocapitalize="none" autocomplete="username"></div><div><label for="s-pin">PIN</label><input id="s-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••"></div></div>
+   </div>
+   <button class="go" type="submit" id="gobtn">Sign in</button>
+   <button type="button" class="link" id="fpgo">Forgot password?</button>
+   <p class="note" id="stfnote" hidden>Your owner gives you the shop code, your ID and PIN (Settings → Logins).</p>
+  </div>
+  <div class="pane" data-pane="fp" hidden>
+   <p class="note" style="margin:4px 0 0">For the shop owner. Staff: ask your owner to set a new PIN.</p>
+   <label for="fp-em">Your email</label><input id="fp-em" type="email" autocapitalize="none" placeholder="you@example.com">
+   <button class="go" type="button" id="fpsend">Send reset link</button>
+   <button type="button" class="link" id="fpback">← Back to sign in</button>
+  </div>
+  <div class="pane" data-pane="up" hidden>
+   <label for="n-shop">Shop name</label><input id="n-shop" placeholder="e.g. Vision Opticals">
+   <div class="two"><div><label for="n-name">Your name</label><input id="n-name" autocomplete="name"></div><div><label for="n-city">City</label><input id="n-city" placeholder="Lahore"></div></div>
+   <label for="n-mob">Mobile number</label><input id="n-mob" type="tel" inputmode="tel" autocomplete="tel" placeholder="03xx xxxxxxx">
+   <label for="n-em">Email (for sign in and password reset)</label><input id="n-em" type="email" autocapitalize="none" autocomplete="email" placeholder="you@example.com">
+   <label for="n-pw">Make a password</label>
+   <div class="pin"><input id="n-pw" type="password" autocomplete="new-password" placeholder="At least 6 letters or numbers"><button type="button" class="eye" data-for="n-pw" aria-label="Show password">Show</button></div>
+   <button class="go" type="submit">Start 14-day free trial</button>
+   <p class="note">You become the shop's Main ID. Add branches and staff logins in Settings.</p>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="foot">Shop software for opticians</p>
+  <p class="note" style="text-align:center;margin-top:6px">Need help? <a href="https://wa.me/923027899106?text=OptiCAT%20help%3A%20" target="_blank" rel="noopener" style="color:inherit;font-weight:700">WhatsApp 0302-7899106</a> · <a href="mailto:support@opticalaxis.pk" style="color:inherit;font-weight:700">support@opticalaxis.pk</a></p>
+ </form>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="frame.js"></script>
+<script>
+const $=id=>document.getElementById(id);let TAB='in',WHO='own',BUSY=false;
+const P=(m)=>parent.postMessage(m,'*');
+document.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const p=$(b.dataset.for);const s=p.type==='password';p.type=s?'text':'password';b.textContent=s?'Hide':'Show'});
+function showPane(k){TAB=k;document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k);document.querySelector('.tabs').hidden=k==='fp';$('msg').textContent=''}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));showPane(b.dataset.tab);window.__tab&&window.__tab(TAB)});
+document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{WHO=b.dataset.who;document.querySelectorAll('[data-who]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('w-own').hidden=WHO!=='own';$('w-stf').hidden=WHO!=='stf';$('fpgo').hidden=WHO!=='own';$('stfnote').hidden=WHO!=='stf';$('msg').textContent='';try{localStorage.setItem('oc-who',WHO)}catch(e){}});
+try{const w=localStorage.getItem('oc-who');if(w==='stf')document.querySelector('[data-who=stf]').click();const c=localStorage.getItem('oc-code');if(c)$('s-code').value=c}catch(e){}
+function busy(on){BUSY=on;document.querySelectorAll('.go').forEach(b=>{b.disabled=on})}
+$('f').onsubmit=e=>{e.preventDefault();if(BUSY)return;const m=$('msg');
+ if(TAB==='in'){
+  if(WHO==='own'){const em=$('o-em').value.trim(),pw=$('o-pw').value;if(!em||!pw)return m.textContent='Enter your email and password.';busy(true);m.textContent='Signing in…';P({t:'owner',em,pw})}
+  else{const code=$('s-code').value.trim().toLowerCase(),id=$('s-id').value.trim(),pin=$('s-pin').value;if(!code||!id||!pin)return m.textContent='Enter shop code, staff ID and PIN.';try{localStorage.setItem('oc-code',code)}catch(e){}busy(true);m.textContent='Signing in…';P({t:'staff',code,id,pin})}}
+ else if(TAB==='up'){const d={shop:$('n-shop').value.trim(),name:$('n-name').value.trim(),city:$('n-city').value.trim(),mob:$('n-mob').value.trim(),em:$('n-em').value.trim(),pw:$('n-pw').value};
+  if(!d.shop||!d.mob||!d.em||d.pw.length<6)return m.textContent='Fill in shop name, mobile, email and a password of 6 or more.';busy(true);m.textContent='Making your shop…';P({t:'signup',...d})}};
+$('fpgo').onclick=()=>{showPane('fp');$('fp-em').value=$('o-em').value;$('fp-em').focus()};
+$('fpback').onclick=()=>{showPane('in');document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='in'))};
+$('fpsend').onclick=()=>{const em=$('fp-em').value.trim();if(!em)return $('msg').textContent='Enter your email.';busy(true);P({t:'reset',em})};
+function go(h,p){$('w-h').textContent=h;$('w-p').textContent=p;$('msg').textContent='';document.querySelector('.card').classList.add('out');window.__enter&&window.__enter();
+ setTimeout(()=>$('reveal').classList.add('on'),1250);setTimeout(()=>$('welcome').classList.add('on'),1700);setTimeout(()=>P({t:'done'}),3500)}
+addEventListener('message',e=>{const d=e.data||{};busy(false);
+ if(d.t==='ok')go(d.h||'Welcome back',d.p||'Opening your shop…');
+ else if(d.t==='err')$('msg').textContent=d.msg||'Could not sign in.';
+ else if(d.t==='info'){$('msg').textContent=d.msg||'';if(d.back)$('fpback').click(),$('msg').textContent=d.msg}});
+(function(){
+ if(!window.THREE)return;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const cv=document.getElementById('gl');
+ const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ const scene=new THREE.Scene();
+ const cam=new THREE.PerspectiveCamera(35,1,.1,100);cam.position.set(0,0,9);
+
+ // light
+ scene.add(new THREE.HemisphereLight(0xdff7ea,0x01241f,.9));
+ const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(3,4,6);scene.add(key);
+ const warm=new THREE.PointLight(0xff9a3c,1.4,20);warm.position.set(-4,-2,4);scene.add(warm);
+ const cool=new THREE.PointLight(0x8fffe0,.9,20);cool.position.set(4,2,-3);scene.add(cool);
+
+ // simple environment for reflections
+ const envC=document.createElement('canvas');envC.width=256;envC.height=128;const g=envC.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#eafff6');gr.addColorStop(.45,'#2aa58c');gr.addColorStop(.55,'#00463c');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,256,128);
+ g.fillStyle='#ffd7a8';g.fillRect(40,20,40,14);g.fillStyle='#ffffff';g.fillRect(170,26,60,10);
+ const envT=new THREE.CanvasTexture(envC);envT.mapping=THREE.EquirectangularReflectionMapping;
+ const pm=new THREE.PMREMGenerator(R);const env=pm.fromEquirectangular(envT).texture;scene.environment=env;
+
+ const frameMat=new THREE.MeshStandardMaterial({color:0x14201d,metalness:.55,roughness:.28,envMapIntensity:1.2});
+ const goldMat=new THREE.MeshStandardMaterial({color:0xffb366,metalness:.9,roughness:.25,envMapIntensity:1.4});
+ const lensMat=new THREE.MeshPhysicalMaterial({color:0xcff7ff,metalness:0,roughness:.03,transparent:true,opacity:.28,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:2.2,side:THREE.DoubleSide});
+
+ const G=new THREE.Group();scene.add(G);
+ if(window.FRAME){ // the same black frame as the Optical Axis website header
+  const dec=(b,A)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new A(u.buffer)};
+  const blk=new THREE.MeshPhysicalMaterial({color:0x060606,roughness:.18,metalness:.1,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.1});
+  const inr=new THREE.MeshPhysicalMaterial({color:0x0b0b0b,roughness:.3,envMapIntensity:.8});
+  const met=new THREE.MeshStandardMaterial({color:0xd9d9dc,metalness:1,roughness:.2,envMapIntensity:1.4});
+  const MM={black:blk,inner:inr,metal:met,lens:lensMat};
+  const inner=new THREE.Group();let LG=null;
+  for(const q in FRAME.m){const d=FRAME.m[q],g=new THREE.BufferGeometry(),P=dec(d.p,Int16Array),V=new Float32Array(P.length);for(let i=0;i<P.length;i++)V[i]=P[i]/32767*FRAME.s;
+   g.setAttribute('position',new THREE.BufferAttribute(V,3));g.setAttribute('normal',new THREE.BufferAttribute(dec(d.n,Int8Array),3,true));g.setIndex(new THREE.BufferAttribute(dec(d.i,d.u?Uint32Array:Uint16Array),1));
+   inner.add(new THREE.Mesh(g,MM[q]||blk));if(q==='lens')LG=g}
+  // turn the model so the two lenses sit side by side, upright, facing the camera
+  const V=LG.attributes.position.array,n=V.length/3;let mx=0,my=0;for(let i=0;i<n;i++){mx+=V[i*3];my+=V[i*3+1]}mx/=n;my/=n;
+  let cxx=0,cyy=0,cxy=0;for(let i=0;i<n;i++){const x=V[i*3]-mx,y=V[i*3+1]-my;cxx+=x*x;cyy+=y*y;cxy+=x*y}
+  inner.rotation.z=-.5*Math.atan2(2*cxy,cxx-cyy);
+  const hold=new THREE.Group();hold.add(inner);hold.rotation.x=-Math.PI/2;
+  hold.updateMatrixWorld(true);const lb=new THREE.Box3().setFromObject(inner.children.find(m=>m.geometry===LG)),fb=new THREE.Box3().setFromObject(hold);
+  const lc=lb.getCenter(new THREE.Vector3()),fc=fb.getCenter(new THREE.Vector3());
+  const wrap=new THREE.Group();wrap.add(hold);if(lc.z<fc.z)wrap.rotation.y=Math.PI;
+  wrap.updateMatrixWorld(true);const lb2=new THREE.Box3().setFromObject(inner.children.find(m=>m.geometry===LG)),fb2=new THREE.Box3().setFromObject(wrap);
+  const lw=lb2.getSize(new THREE.Vector3()).x,k=7.2/Math.max(lw,fb2.getSize(new THREE.Vector3()).x*.98);
+  const c2=lb2.getCenter(new THREE.Vector3());wrap.scale.setScalar(k);wrap.position.set(-c2.x*k,-c2.y*k,-c2.z*k);G.add(wrap);
+ }else{
+ // glasses: real frame shape (rounded-square rims extruded, nose bridge, hinges, curved temples)
+ const LW=1.08,LH=.8; // half width / half height of a lens opening
+ function lensPath(sh,cx,s,hole){ // rounded-square, slightly wider at top, softer at the bottom (classic optical shape)
+  const w=LW*s,h=LH*s,rt=.42*s,rb=.72*s,tw=w,bw=w*.9,dir=Math.sign(cx)||1;
+  const P=sh;const x=v=>cx+v;
+  P.moveTo(x(-tw+rt),h);P.lineTo(x(tw-rt),h);
+  P.quadraticCurveTo(x(tw),h,x(tw),h-rt);
+  P.lineTo(x(bw),-h+rb);P.quadraticCurveTo(x(bw),-h,x(bw-rb),-h);
+  P.lineTo(x(-bw+rb),-h);P.quadraticCurveTo(x(-bw),-h,x(-bw),-h+rb);
+  P.lineTo(x(-tw),h-rt);P.quadraticCurveTo(x(-tw),h,x(-tw+rt),h);
+  return P}
+ const CX=1.42,RIM=1.09;
+ const ext={depth:.16,bevelEnabled:true,bevelThickness:.04,bevelSize:.035,bevelSegments:4,curveSegments:40};
+ for(const cx of[-CX,CX]){
+  const sh=lensPath(new THREE.Shape(),cx,RIM);sh.holes.push(lensPath(new THREE.Path(),cx,1));
+  const rim=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,ext),frameMat);rim.position.z=-.08;G.add(rim);
+  const lg=new THREE.ShapeGeometry(lensPath(new THREE.Shape(),cx,1.01),40);
+  const lens=new THREE.Mesh(lg,lensMat);lens.position.z=.0;G.add(lens);
+  // thin gold line on the top of each rim
+  const top=new THREE.Mesh(new THREE.BoxGeometry(LW*2*RIM*.62,.035,.03),goldMat);top.position.set(cx,LH*RIM-.02,.13);G.add(top);
+  // nose pads
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),lensMat);pad.scale.set(.6,1.2,.5);pad.position.set(cx-Math.sign(cx)*LW*.82,-.15,-.22);G.add(pad);
+ }
+ // bridge: gentle arch between the rims
+ const br=new THREE.CatmullRomCurve3([new THREE.Vector3(-CX+LW*.98,.42,0),new THREE.Vector3(-.16,.58,.03),new THREE.Vector3(.16,.58,.03),new THREE.Vector3(CX-LW*.98,.42,0)]);
+ G.add(new THREE.Mesh(new THREE.TubeGeometry(br,40,.075,14,false),frameMat));
+ // hinges + temples
+ const ex=CX+LW*RIM+.02;
+ for(const sgn of[-1,1]){
+  const hinge=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.34),goldMat);hinge.position.set(sgn*ex,.5,-.2);G.add(hinge);
+  const path=new THREE.CatmullRomCurve3([new THREE.Vector3(sgn*ex,.5,-.32),new THREE.Vector3(sgn*(ex+.06),.5,-1.4),new THREE.Vector3(sgn*(ex+.05),.45,-2.9),new THREE.Vector3(sgn*(ex-.02),.1,-3.45),new THREE.Vector3(sgn*(ex-.06),-.35,-3.6)]);
+  G.add(new THREE.Mesh(new THREE.TubeGeometry(path,60,.06,12,false),frameMat));
+ }
+ }
+ G.scale.setScalar(.82);
+ // floating lens discs
+ const discs=[];const dg=new THREE.CylinderGeometry(1,1,.06,48);
+ for(let i=0;i<14;i++){const m=new THREE.Mesh(dg,lensMat.clone());m.material.opacity=.12+Math.random()*.15;const s=.18+Math.random()*.45;m.scale.set(s,1,s);
+  m.position.set((Math.random()-.5)*12,(Math.random()-.5)*9,-2-Math.random()*6);m.rotation.set(Math.random()*3,Math.random()*3,0);
+  m.userData={vy:.08+Math.random()*.18,rx:(Math.random()-.5)*.6,ry:(Math.random()-.5)*.6};scene.add(m);discs.push(m)}
+
+ // light rays focusing through the right lens (optical axis)
+ const rays=new THREE.Group();scene.add(rays);
+ const rayMat=new THREE.LineBasicMaterial({color:0xe6f5c8,transparent:true,opacity:.0});
+ const RN=7;for(let i=0;i<RN;i++){const y=(i-(RN-1)/2)*.22;const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-7,y,0),new THREE.Vector3(1.6,y,0),new THREE.Vector3(4.2,0,0),new THREE.Vector3(5.6,-y*.55,0)]);rays.add(new THREE.Line(geo,rayMat))}
+ const focus=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:0}));focus.position.set(4.2,0,0);rays.add(focus);
+ rays.position.set(0,-.05,-1.2);
+
+ // sparkles
+ const N=180,pos=new Float32Array(N*3);for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*16;pos[i*3+1]=(Math.random()-.5)*11;pos[i*3+2]=-1-Math.random()*8}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xe6f5c8,size:.035,transparent:true,opacity:.55}));scene.add(pts);
+
+ // interaction
+ let tx=0,ty=0,drag=null,spin=0,vel=0;
+ addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5);ty=(e.clientY/innerHeight-.5);if(drag!==null){const dx=e.clientX-drag;drag=e.clientX;vel=dx*.01;spin+=vel}});
+ cv.style.touchAction='pan-y';
+ addEventListener('pointerdown',e=>{if(e.target.closest('form'))return;drag=e.clientX});
+ addEventListener('pointerup',()=>drag=null);
+ addEventListener('deviceorientation',e=>{if(e.gamma!=null){tx=Math.max(-.5,Math.min(.5,e.gamma/60));ty=Math.max(-.5,Math.min(.5,(e.beta-45)/60))}});
+
+ function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const wide=w>=820;G.position.set(wide?-2.1:0,wide?.1:1.55,0);const sc=wide?.6:Math.min(.38,w/h*.82);G.scale.setScalar(sc);
+  rays.position.set(G.position.x,G.position.y,-0.6);rays.scale.setScalar(sc/.82)}
+ addEventListener('resize',size);size();
+
+ let EN=null;const P0=new THREE.Vector3();
+ window.__enter=()=>{EN={t:clock.getElapsedTime(),ry:G.rotation.y,rx:G.rotation.x,p:G.position.clone(),s:G.scale.x};spin=0;vel=0;if(reduce)requestAnimationFrame(frame)};
+ window.__reset=()=>{EN=null;size()};
+ window.__tab=tb=>{vel+=tb==='up'?.25:-.25};
+ const clock=new THREE.Clock();
+ function frame(){const t=clock.getElapsedTime();
+  if(EN){const k=Math.min(1,(t-EN.t)/1.5),a=Math.min(1,k/.45),ea=1-Math.pow(1-a,3),b=Math.max(0,(k-.4)/.6),eb=b*b*b;
+   G.rotation.y=EN.ry*(1-ea)+Math.PI*2*ea;G.rotation.x=EN.rx*(1-ea);G.position.set(EN.p.x*(1-ea),EN.p.y*(1-ea)+.05*ea,eb*8.2);G.scale.setScalar(EN.s+(.9-EN.s)*ea);
+   rayMat.opacity=.8*(1-eb);focus.material.opacity=1-eb;for(const d of discs){d.position.z+=.06+eb*.4;if(d.position.z>8)d.position.z=-8}
+   warm.intensity=1.4+eb*4;pts.rotation.z=eb*1.2;R.render(scene,cam);requestAnimationFrame(frame);return}
+  if(drag===null){vel*=.94;spin+=vel}
+  const intro=Math.min(1,t/1.6),e=1-Math.pow(1-intro,3);
+  G.rotation.y=(reduce?0:Math.sin(t*.45)*.55)+spin+tx*.5+(1-e)*-2.4;
+  G.rotation.x=(reduce?0:Math.sin(t*.6)*.08)+ty*.25+.08;
+  G.position.y+= (reduce?0:Math.sin(t*1.1)*.0025);
+  // rays pulse: sweep in, glow, fade
+  const ph=(t%6)/6,a=ph<.15?ph/.15:ph<.6?1:ph<.8?1-(ph-.6)/.2:0;
+  rayMat.opacity=.45*a*e;focus.material.opacity=a*e;focus.scale.setScalar(1+Math.sin(t*8)*.25);
+  
+  for(const d of discs){if(!reduce){d.position.y+=d.userData.vy*.01;d.rotation.x+=d.userData.rx*.01;d.rotation.y+=d.userData.ry*.01}if(d.position.y>5.5)d.position.y=-5.5}
+  pts.rotation.y=t*.01;
+  warm.position.x=-4+Math.sin(t*.7)*1.5;
+  R.render(scene,cam);if(!reduce||t<2)requestAnimationFrame(frame)}
+ frame();
+})();
+</script>
+</body>
+</html>

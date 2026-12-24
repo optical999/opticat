@@ -597,6 +597,7 @@ function settingsSheet(){
    <div class="list">${ACC.length?ACC.map((a,i)=>`<button class="row" data-act="editacc" data-v="${i}"><span><b>${esc(a.name)}</b><span class="s">ID ${esc(a.uid)} · ${esc(bn(a.branch))}</span></span><span class="r s">${PERMS.filter(([k])=>a.perm?.[k]).length} of ${PERMS.length} allowed</span></button>`).join(''):'<p class="empty">No logins yet.</p>'}</div>
    <div class="acts"><button class="prim" data-act="editacc" data-v="-1">+ New login</button></div>`],
   ['dev','This device','Letter for invoices made without internet',devBox()],
+  ['help','Help & support','WhatsApp, call or email the OptiCAT team',helpBox()],
   ['co','Business info & branches','Name, phone, email, website and branch addresses','<div id="cobox"></div>'],
   ['sm','Salesmen & commission','Salesman on invoices and monthly commission','<div id="smbox"></div>'],
   ['tax','Tax','Tax on invoices and the tax report','<div id="taxbox"></div>'],
@@ -650,13 +651,20 @@ function planSheet(){
  </div>`,'plan');
  payBox();
 }
+const SUP={wa:'03027899106',show:'0302-7899106',email:'support@opticalaxis.pk'};
+const supTag=()=>{const me=window.__fb?.me()||{};return [coTitle()||me.shopName||'',me.code?'code '+String(me.code).toUpperCase():'',me.email||''].filter(Boolean).join(', ')};
+const supWA=t=>'https://wa.me/92'+SUP.wa.slice(1)+'?text='+encodeURIComponent(t);
+function helpBox(){const tag=supTag();return `<p style="margin:0 0 10px">Questions, a problem, or need something changed? Contact the OptiCAT team.</p>
+ <div class="msg3"><a class="btn prim" style="color:#fff;text-decoration:none" href="${esc(supWA('OptiCAT help ('+tag+'):\n'))}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" style="text-decoration:none" href="tel:${esc(SUP.wa)}">Call</a><a class="btn" style="text-decoration:none" href="${esc('mailto:'+SUP.email+'?subject='+encodeURIComponent('OptiCAT help: '+tag))}">Email</a></div>
+ <p class="s" style="margin:10px 0 0;color:var(--mute)">WhatsApp / call: <b>${SUP.show}</b><br>Email: <b>${SUP.email}</b></p>`}
 async function payBox(){const el=$('paybox');if(!el)return;
  const D={bankName:'United Bank Limited (UBL)',bankTitle:'Nauman Shafique',bankAcc:'PK46UNIL0109000262677222',epTitle:'Noman Shafique',epNo:'03027899106'};let b=D;try{const x=window.__fb?.billing?await window.__fb.billing():null;if(x&&(x.bankAcc||x.epNo))b=x}catch(e){}
  const row=(lbl,v)=>v?`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="flex:1"><span class="s" style="color:var(--mute)">${lbl}</span><br><b>${esc(v)}</b></span><button type="button" data-act="pcpy" data-v="${esc(v)}" style="min-height:30px;padding:0 10px">Copy</button></div>`:'';
  const bank=b&&(b.bankAcc||b.bankTitle),ep=b&&(b.epNo||b.epTitle);
  el.innerHTML='<b>How to pay</b>'+(!bank&&!ep?'<p class="s" style="color:var(--mute);margin:4px 0 0">Payment details coming soon. Tap “Choose” and we will send them on WhatsApp.</p>':
   (bank?`<div style="margin-top:8px"><b style="color:var(--g)">Bank${b.bankName?' · '+esc(b.bankName):''}</b>${row('Account title',b.bankTitle)}${row('Account number / IBAN',b.bankAcc)}</div>`:'')+
-  (ep?`<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><b style="color:var(--g)">Easypaisa</b>${row('Account title',b.epTitle)}${row('Easypaisa number',b.epNo)}</div>`:''));}
+  (ep?`<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><b style="color:var(--g)">Easypaisa</b>${row('Account title',b.epTitle)}${row('Easypaisa number',b.epNo)}</div>`:''))+
+  `<a class="btn prim" style="display:block;text-align:center;color:#fff;text-decoration:none;margin-top:12px" href="${esc(supWA('OptiCAT payment ('+supTag()+'):\nI have paid for the plan. Screenshot attached.'))}" target="_blank" rel="noopener">Send payment screenshot on WhatsApp</a><p class="s" style="margin:6px 0 0;color:var(--mute);text-align:center">Help: ${SUP.show} · ${SUP.email}</p>`;}
 function setSums(){const put=(k,t)=>{const e=$('sum-'+k);if(e&&t)e.textContent=t};
  put('logins',ACC.length?ACC.length+' login'+(ACC.length===1?'':'s'):'');
  put('co',coTitle()+' · '+B.length+' branch'+(B.length===1?'':'es'));
